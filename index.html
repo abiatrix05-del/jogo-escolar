@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Horizonte RPG: Cotidiano Escolar</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --ui-surface: #ffffff;
+    --ui-soft: #f8fafc;
+    --ui-border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --green: #16a34a;
+    --yellow: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    color: var(--text-main);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+
+  #game-frame {
+    width: 100%;
+    max-width: 860px;
+    background: var(--ui-surface);
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+  }
+
+  /* HUD Superior Clean */
+  .hud-bar {
+    background: var(--ui-soft);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .location-pill {
+    background: var(--accent-soft);
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .hud-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    flex: 1;
+    max-width: 480px;
+  }
+
+  .mini-stat {
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+
+  .mini-stat span {
+    font-size: 0.68rem;
+    color: var(--text-sub);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .mini-stat b { color: var(--text-main); }
+
+  .mini-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .mini-fill {
+    height: 100%;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
+  }
+
+  /* PALCO DO CENÁRIO ESCOLAR CLEAN */
+  .stage {
+    position: relative;
+    height: 275px;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 34px;
+    transition: background 0.6s ease;
+  }
+
+  .bg-sala {
+    background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 68%, #e2e8f0 68%, #cbd5e1 100%);
+  }
+  .bg-patio {
+    background: linear-gradient(180deg, #dcfce7 0%, #f0fdf4 65%, #e2e8f0 65%, #cbd5e1 100%);
+  }
+  .bg-tenso {
+    background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 68%, #e5e7eb 68%, #d1d5db 100%);
+  }
+
+  .blackboard {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 112px;
+    background: #ffffff;
+    border: 5px solid #94a3b8;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    padding: 10px 14px;
+    color: var(--text-main);
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: center;
+  }
+
+  .window-frame {
+    position: absolute;
+    top: 20px;
+    right: 28px;
+    width: 82px;
+    height: 104px;
+    background: #ffffff;
+    border: 4px solid #cbd5e1;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+  }
+  .window-pane {
+    background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 100%);
+    border-radius: 4px;
+  }
+
+  /* Personagens no Palco */
+  .character-slot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+
+  .character-slot.inactive {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+
+  .character-slot.active {
+    opacity: 1;
+    transform: scale(1.03) translateY(-3px);
+  }
+
+  .char-name-tag {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--ui-border);
+    padding: 3px 11px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: var(--text-main);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    white-space: nowrap;
+  }
+
+  .avatar-svg {
+    width: 122px;
+    height: 150px;
+    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.12));
+  }
+
+  /* Pontos Flutuantes */
+  .floating-fx {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: 90%;
+    pointer-events: none;
+    animation: floatUp 2.3s ease forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, 14px); }
+    18% { opacity: 1; transform: translate(-50%, 0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -22px); }
+  }
+
+  .fx-pill {
+    padding: 4px 11px;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 0.76rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  }
+  .fx-pos { background: var(--green); color: #fff; }
+  .fx-neg { background: var(--red); color: #fff; }
+
+  /* CAIXA DE DIÁLOGO E AÇÕES */
+  .dialogue-area {
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-border);
+    padding: 18px 22px 22px;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .speaker-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .speaker-name {
+    font-weight: 800;
+    color: var(--accent);
+    font-size: 0.94rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .context-badge {
+    font-size: 0.72rem;
+    background: var(--ui-soft);
+    color: var(--text-sub);
+    padding: 3px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--ui-border);
+    font-weight: 600;
+  }
+
+  .dialogue-text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text-main);
+    min-height: 72px;
+    margin-bottom: 16px;
+  }
+
+  .action-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .action-card {
+    background: var(--ui-soft);
+    border: 1px solid var(--ui-border);
+    border-radius: 14px;
+    padding: 14px;
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 92px;
+  }
+
+  .action-card:hover, .action-card:active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(2, 132, 199, 0.1);
+  }
+
+  .action-icon { font-size: 1.35rem; }
+
+  .action-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #0369a1;
+  }
+
+  .action-desc {
+    font-size: 0.83rem;
+    color: var(--text-sub);
+    line-height: 1.38;
+  }
+
+  .next-btn {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    padding: 13px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.98rem;
+    cursor: pointer;
+    align-self: flex-end;
+    transition: transform 0.15s, background-color 0.2s;
+    box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
+  }
+
+  .next-btn:hover {
+    background: #0369a1;
+    transform: scale(1.02);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 720px) {
+    body { padding: 6px; align-items: flex-start; }
+    #game-frame { border-radius: 16px; }
+    .hud-bar { padding: 10px 12px; }
+    .hud-stats {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 100%;
+      width: 100%;
+      gap: 6px;
+    }
+    .stage {
+      height: 215px;
+      padding: 0 12px;
+    }
+    .blackboard {
+      width: 175px;
+      height: 92px;
+      top: 14px;
+      padding: 7px 8px;
+      font-size: 0.7rem;
+    }
+    .window-frame {
+      width: 54px;
+      height: 70px;
+      top: 14px;
+      right: 12px;
+    }
+    .avatar-svg {
+      width: 98px;
+      height: 120px;
+    }
+    .char-name-tag { font-size: 0.7rem; padding: 2px 8px; }
+    .dialogue-area { padding: 14px 14px 18px; }
+    .dialogue-text { font-size: 0.96rem; min-height: 64px; margin-bottom: 12px; }
+    .action-cards {
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    .action-card { padding: 13px 14px; min-height: auto; }
+    .action-card.full-span { grid-column: span 1 !important; }
+    .next-btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="game-frame">
+  <div class="hud-bar">
+    <div class="location-pill" id="hud-location">📍 Sala da Coordenação • Março</div>
+    <div class="hud-stats">
+      <div class="mini-stat">
+        <span>Vínculo <b id="txt-vinculo">60%</b></span>
+        <div class="mini-bar"><div class="mini-fill" id="bar-vinculo" style="width:60%; background:var(--green)"></div></div>
+      </div>
+      <div class="mini-stat">
+        <span>Equipe <b id="txt-equipe">65%</b></span>
+        <div class="mini-bar"><div class="mini-fill" id="bar-equipe" style="width:65%; background:var(--accent)"></div></div>
+      </div>
+      <div class="mini-stat">
+        <span>Rede (ECA) <b id="txt-rede">50%</b></span>
+        <div class="mini-bar"><div class="mini-fill" id="bar-rede" style="width:50%; background:var(--purple)"></div></div>
+      </div>
+      <div class="mini-stat">
+        <span>Recursos <b id="txt-recursos">60%</b></span>
+        <div class="mini-bar"><div class="mini-fill" id="bar-recursos" style="width:60%; background:var(--yellow)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage bg-sala" id="stage">
+    <div class="blackboard" id="blackboard">
+      <div id="board-top" style="font-size:0.7rem; font-weight:700; color:#0369a1;">E.E. Paulo Freire • Ano Letivo</div>
+      <div id="board-main" style="font-size:0.86rem; color:#0f172a; font-weight:700; line-height:1.25;">"A escola como espaço de proteção e aprendizagem."</div>
+      <div id="board-bottom" style="font-size:0.68rem; color:#64748b;">Turno: Matutino</div>
+    </div>
+
+    <div class="window-frame">
+      <div class="window-pane"></div><div class="window-pane"></div>
+      <div class="window-pane"></div><div class="window-pane"></div>
+    </div>
+
+    <div id="fx-container"></div>
+
+    <div class="character-slot active" id="char-left">
+      <div class="char-name-tag">Você (Coordenação)</div>
+      <div id="svg-left"></div>
+    </div>
+
+    <div class="character-slot active" id="char-right">
+      <div class="char-name-tag" id="right-name">Turma / Escola</div>
+      <div id="svg-right"></div>
+    </div>
+  </div>
+
+  <div class="dialogue-area">
+    <div>
+      <div class="speaker-header">
+        <span class="speaker-name" id="speaker-name">Início da Jornada</span>
+        <span class="context-badge" id="context-badge">Simulação Narrativa</span>
+      </div>
+      <p class="dialogue-text" id="dialogue-text"></p>
+    </div>
+
+    <div class="action-cards" id="action-cards"></div>
+    <button class="next-btn hidden" id="next-btn" onclick="advanceScene()">Continuar História ➔</button>
+  </div>
+</div>
+
+<script>
+// Personagens mais trabalhados e fofinhos com detalhes suaves
+function getAvatarSVG(skin, hair, shirt, mood, hairStyle, glasses) {
+  mood = mood || 'neutral';
+  hairStyle = hairStyle || 'short';
+  glasses = Boolean(glasses);
+
+  var mouth = '<path d="M 44 58 Q 50 62 56 58" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  var brows = '<path d="M 38 43 Q 41.5 41 45 43" stroke="#334155" stroke-width="2.3" fill="none" stroke-linecap="round"/>' +
+              '<path d="M 55 43 Q 58.5 41 62 43" stroke="#334155" stroke-width="2.3" fill="none" stroke-linecap="round"/>';
+
+  if (mood === 'sad') {
+    mouth = '<path d="M 44 62 Q 50 56.5 56 62" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+    brows = '<path d="M 38 45 Q 41.5 41.5 45 43.5" stroke="#334155" stroke-width="2.3" fill="none" stroke-linecap="round"/>' +
+            '<path d="M 55 43.5 Q 58.5 41.5 62 45" stroke="#334155" stroke-width="2.3" fill="none" stroke-linecap="round"/>';
+  } else if (mood === 'angry') {
+    mouth = '<path d="M 45 61 L 55 61" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+    brows = '<line x1="38" y1="41" x2="45" y2="45" stroke="#334155" stroke-width="2.7" stroke-linecap="round"/>' +
+            '<line x1="62" y1="41" x2="55" y2="45" stroke="#334155" stroke-width="2.7" stroke-linecap="round"/>';
+  } else if (mood === 'happy') {
+    mouth = '<path d="M 43.5 57 Q 50 65.5 56.5 57 Z" fill="#ffffff" stroke="#334155" stroke-width="2.1"/>';
+  }
+
+  var backHair = '<circle cx="50" cy="45" r="27.5" fill="' + hair + '"/>';
+  if (hairStyle === 'long') {
+    backHair =
+      '<rect x="24" y="34" width="52" height="55" rx="22" fill="' + hair + '"/>' +
+      '<circle cx="50" cy="44" r="27.5" fill="' + hair + '"/>';
+  } else if (hairStyle === 'curly') {
+    backHair =
+      '<circle cx="27.5" cy="42" r="11" fill="' + hair + '"/>' +
+      '<circle cx="72.5" cy="42" r="11" fill="' + hair + '"/>' +
+      '<circle cx="32" cy="27" r="11" fill="' + hair + '"/>' +
+      '<circle cx="50" cy="23" r="12" fill="' + hair + '"/>' +
+      '<circle cx="68" cy="27" r="11" fill="' + hair + '"/>';
+  }
+
+  var glassesSVG = glasses ?
+    '<rect x="34" y="44.5" width="13" height="9" rx="3.5" fill="rgba(255,255,255,0.35)" stroke="#334155" stroke-width="2"/>' +
+    '<rect x="53" y="44.5" width="13" height="9" rx="3.5" fill="rgba(255,255,255,0.35)" stroke="#334155" stroke-width="2"/>' +
+    '<line x1="47" y1="49" x2="53" y2="49" stroke="#334155" stroke-width="2"/>' : '';
+
+  return (
+    '<svg class="avatar-svg" viewBox="0 0 100 125">' +
+      backHair +
+      '<path d="M 21 125 C 21 91, 79 91, 79 125 Z" fill="' + shirt + '"/>' +
+      '<path d="M 42 93 L 50 102 L 58 93" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect x="44" y="72" width="12" height="17" rx="6" fill="' + skin + '"/>' +
+      '<rect x="30" y="27" width="40" height="47" rx="20" fill="' + skin + '"/>' +
+      '<ellipse cx="36.5" cy="55" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.65"/>' +
+      '<ellipse cx="63.5" cy="55" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.65"/>' +
+      '<path d="M 30 42 C 32 23, 68 23, 70 42 C 62 33, 54 37, 50 33 C 46 37, 38 33, 30 42 Z" fill="' + hair + '"/>' +
+      brows +
+      '<circle cx="41" cy="49" r="3.4" fill="#1e293b"/>' +
+      '<circle cx="59" cy="49" r="3.4" fill="#1e293b"/>' +
+      '<circle cx="42.2" cy="47.7" r="1.2" fill="#ffffff"/>' +
+      '<circle cx="60.2" cy="47.7" r="1.2" fill="#ffffff"/>' +
+      glassesSVG +
+      mouth +
+    '</svg>'
+  );
+}
+
+var stats = { vinculo: 60, equipe: 65, rede: 50, recursos: 60 };
+var step = -1;
+var typingTimer = null;
+
+var scenes = [
+  {
+    location: "📍 Sala dos Professores • Março",
+    bg: "bg-sala",
+    boardTop: "1º Bimestre • Frequência e Aprendizagem",
+    boardMain: "Alerta: Queda de rendimento na turma 7º B",
+    speaker: "Prof. Carlos (Matemática)",
+    rightName: "Prof. Carlos",
+    context: "Pobreza & Insegurança Alimentar",
+    leftMood: "neutral",
+    rightChar: { skin: "#e6b88a", hair: "#475569", shirt: "#38bdf8", mood: "angry", hairStyle: "short", glasses: true },
+    dialogue: "“Coordenação, não dá mais! O Kauã dorme em cima da carteira toda manhã e não copia nada. Quero que você chame a mãe dele hoje para assinar uma advertência por desinteresse!”",
+    actions: [
+      {
+        icon: "📋",
+        title: "Aplicar Advertência",
+        desc: "Chamar a mãe e cobrar postura do aluno em sala.",
+        reply: "A mãe comparece chorando e relata que estão sem gás e sem comida há dois dias. Kauã sente-se humilhado diante da turma e começa a faltar.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -20, equipe: 5, rede: -10, recursos: 0 }
+      },
+      {
+        icon: "🍲",
+        title: "Acolher + Acionar CRAS",
+        desc: "Garantir merenda antes da aula, orientar o professor e acionar o CRAS.",
+        reply: "Prof. Carlos entende que não é 'preguiça', mas fome. Com o lanche reforçado na escola e o suporte do CRAS à família, Kauã volta a participar.",
+        rightMoodAfter: "happy",
+        leftMoodAfter: "happy",
+        fx: { vinculo: 15, equipe: 5, rede: 20, recursos: -10 }
+      },
+      {
+        icon: "💸",
+        title: "Vaquinha Informal",
+        desc: "Juntar dinheiro entre colegas para comprar uma cesta básica sem acionar a rede.",
+        reply: "A ajuda alivia por uma semana, mas no mês seguinte o problema volta e a equipe sente que precisa resolver tudo do próprio bolso.",
+        rightMoodAfter: "neutral",
+        leftMoodAfter: "neutral",
+        fx: { vinculo: 5, equipe: -10, rede: -5, recursos: -15 }
+      }
+    ]
+  },
+  {
+    location: "📍 Sala da Coordenação • Maio",
+    bg: "bg-tenso",
+    boardTop: "Protocolo ECA • Lei 13.431/2017",
+    boardMain: "Escuta Protegida e Garantia de Direitos",
+    speaker: "Sofia (10 anos • 5º Ano)",
+    rightName: "Sofia (Estudante)",
+    context: "Violência Doméstica",
+    leftMood: "neutral",
+    rightChar: { skin: "#f4c89b", hair: "#7c4a2d", shirt: "#f472b6", mood: "sad", hairStyle: "long", glasses: false },
+    dialogue: "“Por favor, não conta pro meu padrasto que a professora viu meu braço roxo... Se você chamar ele aqui na escola, quando eu chegar em casa vai ser muito pior.”",
+    actions: [
+      {
+        icon: "🛡️",
+        title: "Escuta + Conselho Tutelar",
+        desc: "Acolher sem interrogar e notificar o Conselho Tutelar e a rede de saúde.",
+        reply: "O Conselho Tutelar intervém protegendo Sofia junto à família extensa e ao SUS. A escola mantém-se como espaço seguro para ela.",
+        rightMoodAfter: "happy",
+        leftMoodAfter: "happy",
+        fx: { vinculo: 15, equipe: 0, rede: 25, recursos: -10 }
+      },
+      {
+        icon: "🗣️",
+        title: "Chamar o Padrasto",
+        desc: "Convocar a família imediatamente para esclarecer os hematomas.",
+        reply: "Alertado antes da intervenção da rede, o agressor tira Sofia da escola na semana seguinte e muda de endereço, rompendo a proteção.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -25, equipe: -10, rede: -20, recursos: 0 }
+      },
+      {
+        icon: "📁",
+        title: "Aguardar Mais Sinais",
+        desc: "Anotar no caderno interno e observar nas próximas semanas.",
+        reply: "A violência se agrava em casa, o rendimento de Sofia despenca e a professora de Ed. Física adoece emocionalmente pela omissão.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -15, equipe: -20, rede: -15, recursos: 0 }
+      }
+    ]
+  },
+  {
+    location: "📍 Pátio Central • Julho",
+    bg: "bg-patio",
+    boardTop: "Território e Saúde Mental",
+    boardMain: "Semana de Avaliações Bimestrais",
+    speaker: "Profª Helena (Português)",
+    rightName: "Profª Helena",
+    context: "Violência Urbana & Trauma",
+    leftMood: "neutral",
+    rightChar: { skin: "#a66b43", hair: "#312e81", shirt: "#a78bfa", mood: "sad", hairStyle: "curly", glasses: true },
+    dialogue: "“Teve tiroteio a madrugada inteira no bairro. Metade da turma faltou e os que vieram estão tremendo, sem conseguir ler uma linha. Vamos mesmo aplicar a prova hoje?”",
+    actions: [
+      {
+        icon: "📅",
+        title: "Manter Prova e Dar Zero",
+        desc: "Seguir o calendário oficial rigorosamente para não atrasar notas.",
+        reply: "Vários alunos têm crises de ansiedade na sala e os faltosos acumulam notas baixas, reforçando que a escola ignora o que vivem.",
+        rightMoodAfter: "angry",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -20, equipe: -10, rede: 0, recursos: 5 }
+      },
+      {
+        icon: "🤝",
+        title: "Adiar Prova + Roda de Escuta",
+        desc: "Reagendar provas, acolher os alunos e articular apoio com a UBS.",
+        reply: "Os estudantes sentem-se acolhidos e seguros. Na semana seguinte, com apoio emocional, a turma realiza as avaliações com sucesso.",
+        rightMoodAfter: "happy",
+        leftMoodAfter: "happy",
+        fx: { vinculo: 20, equipe: 10, rede: 15, recursos: -10 }
+      },
+      {
+        icon: "🚪",
+        title: "Dispensar Turmas",
+        desc: "Mandar todos para casa mais cedo sem avisar as famílias.",
+        reply: "Muitos adolescentes ficam expostos na rua enquanto o bairro ainda está instável, gerando insegurança e queixas das famílias.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -10, equipe: 5, rede: -10, recursos: 0 }
+      }
+    ]
+  },
+  {
+    location: "📍 Corredor • Setembro",
+    bg: "bg-sala",
+    boardTop: "Lei 10.639/03 • Convivência Escolar",
+    boardMain: "Projeto Identidade e Respeito",
+    speaker: "Dandara (14 anos • 8º Ano)",
+    rightName: "Dandara (Estudante)",
+    context: "Racismo & Violência Escolar",
+    leftMood: "neutral",
+    rightChar: { skin: "#734829", hair: "#1e293b", shirt: "#fbbf24", mood: "angry", hairStyle: "curly", glasses: false },
+    dialogue: "“Eles fizeram figurinhas racistas com o meu cabelo no grupo da turma o recreio inteiro! Quando eu empurrei o menino, só eu fui trazida pra cá como agressora!”",
+    actions: [
+      {
+        icon: "⚖️",
+        title: "Suspender os Dois",
+        desc: "Dar 3 dias de suspensão para ambos encerrarem a briga.",
+        reply: "Dandara sente que defender sua dignidade é punido igual ao racismo. Ela se afasta da escola e as ofensas continuam online.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -20, equipe: 0, rede: -5, recursos: 0 }
+      },
+      {
+        icon: "✊🏾",
+        title: "Justiça Restaurativa",
+        desc: "Acolher Dandara, responsabilizar os autores e criar projeto antirracista.",
+        reply: "A escola rompe o silêncio sobre o racismo. Os autores são responsabilizados pedagogicamente e a turma debate respeito e identidade.",
+        rightMoodAfter: "happy",
+        leftMoodAfter: "happy",
+        fx: { vinculo: 20, equipe: 5, rede: 10, recursos: -15 }
+      },
+      {
+        icon: "🤫",
+        title: "Pedir Desculpas Mútuas",
+        desc: "Tratar como 'brincadeira de idade' e mandar voltar para a aula.",
+        reply: "Ao minimizar o racismo, Dandara perde a confiança nos adultos da escola, isola-se e começa a faltar às aulas.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -15, equipe: -5, rede: 0, recursos: 0 }
+      }
+    ]
+  },
+  {
+    location: "📍 Secretaria • Outubro",
+    bg: "bg-tenso",
+    boardTop: "Ensino Médio • Busca Ativa",
+    boardMain: "Alerta de Evasão: 28% de Faltas",
+    speaker: "Mateus (16 anos • 1º EM)",
+    rightName: "Mateus (Estudante)",
+    context: "Trabalho Juvenil & Desigualdade",
+    leftMood: "neutral",
+    rightChar: { skin: "#d49b6a", hair: "#334155", shirt: "#4ade80", mood: "sad", hairStyle: "short", glasses: false },
+    dialogue: "“Vim assinar minha desistência. Meu pai perdeu o trampo e eu tô fazendo entrega de bike até tarde pra ajudar no aluguel. Já estorei as faltas mesmo...”",
+    actions: [
+      {
+        icon: "📝",
+        title: "Plano de Compensação",
+        desc: "Organizar atividades domiciliares, turno flexível e encaminhar ao CRAS.",
+        reply: "Mateus percebe que não precisa abandonar os estudos para ajudar em casa. Ele conclui o ano aprovado e mantém o vínculo escolar.",
+        rightMoodAfter: "happy",
+        leftMoodAfter: "happy",
+        fx: { vinculo: 20, equipe: -5, rede: 15, recursos: -10 }
+      },
+      {
+        icon: "🚫",
+        title: "Confirmar Reprovação",
+        desc: "Informar que a lei impede aprovação com mais de 25% de faltas.",
+        reply: "Sem nenhuma alternativa institucional, Mateus abandona a escola naquele mesmo dia, engrossando a evasão no Ensino Médio.",
+        rightMoodAfter: "sad",
+        leftMoodAfter: "sad",
+        fx: { vinculo: -25, equipe: 5, rede: -10, recursos: 0 }
+      },
+      {
+        icon: "✏️",
+        title: "Apagar Faltas no Sistema",
+        desc: "Abonar as ausências informalmente sem acompanhamento pedagógico.",
+        reply: "Ele é aprovado apenas no papel, mas acumula enormes lacunas de aprendizagem sem qualquer suporte real.",
+        rightMoodAfter: "neutral",
+        leftMoodAfter: "sad",
+        fx: { vinculo: 5, equipe: -15, rede: 0, recursos: 0 }
+      }
+    ]
+  }
+];
+
+function typeText(element, text) {
+  clearInterval(typingTimer);
+  element.textContent = "";
+  var i = 0;
+  typingTimer = setInterval(function() {
+    element.textContent += text.charAt(i);
+    i++;
+    if (i >= text.length) clearInterval(typingTimer);
+  }, 15);
+}
+
+function clampVal(n) {
+  if (n < 0) return 0;
+  if (n > 100) return 100;
+  return n;
+}
+
+function updateHUD() {
+  var keys = ['vinculo', 'equipe', 'rede', 'recursos'];
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    stats[k] = clampVal(stats[k]);
+    document.getElementById('txt-' + k).textContent = stats[k] + '%';
+    var bar = document.getElementById('bar-' + k);
+    bar.style.width = stats[k] + '%';
+    if (stats[k] <= 25) bar.style.backgroundColor = '#dc2626';
+  }
+}
+
+function showFloatingFX(effects) {
+  var container = document.getElementById('fx-container');
+  var labels = { vinculo: 'Vínculo', equipe: 'Equipe', rede: 'Rede', recursos: 'Recursos' };
+  var div = document.createElement('div');
+  div.className = 'floating-fx';
+
+  var keys = Object.keys(effects);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var v = effects[k];
+    if (v !== 0) {
+      var pill = document.createElement('span');
+      pill.className = 'fx-pill ' + (v > 0 ? 'fx-pos' : 'fx-neg');
+      pill.textContent = labels[k] + ' ' + (v > 0 ? '+' : '') + v + '%';
+      div.appendChild(pill);
+    }
+  }
+
+  container.appendChild(div);
+  setTimeout(function() { div.remove(); }, 2300);
+}
+
+function initIntro() {
+  document.getElementById('svg-left').innerHTML = getAvatarSVG('#e6b88a', '#1e293b', '#0284c7', 'happy', 'short', true);
+  document.getElementById('svg-right').innerHTML = getAvatarSVG('#a66b43', '#1e293b', '#22c55e', 'happy', 'curly', false);
+  typeText(
+    document.getElementById('dialogue-text'),
+    "Bem-vindo(a) à Coordenação da E.E. Paulo Freire! Ao longo do ano letivo, professores e estudantes virão conversar com você trazendo dilemas reais sobre pobreza, violências e permanência escolar. Suas escolhas definem os rumos da escola!"
+  );
+
+  var cardsEl = document.getElementById('action-cards');
+  cardsEl.innerHTML =
+    '<button class="action-card full-span" style="grid-column: span 3; text-align:center; align-items:center;" onclick="advanceScene()">' +
+      '<span class="action-icon">🚪</span>' +
+      '<span class="action-title">Abrir a Porta da Coordenação e Começar</span>' +
+      '<span class="action-desc">Toque para atender o primeiro caso da escola</span>' +
+    '</button>';
+}
+
+function advanceScene() {
+  step++;
+  if (step >= scenes.length) {
+    renderEnding();
+    return;
+  }
+
+  var sc = scenes[step];
+  var stage = document.getElementById('stage');
+  stage.className = 'stage ' + sc.bg;
+
+  document.getElementById('hud-location').textContent = sc.location;
+  document.getElementById('board-top').textContent = sc.boardTop;
+  document.getElementById('board-main').textContent = sc.boardMain;
+
+  document.getElementById('speaker-name').textContent = sc.speaker;
+  document.getElementById('right-name').textContent = sc.rightName;
+  document.getElementById('context-badge').textContent = sc.context;
+
+  document.getElementById('char-left').className = 'character-slot inactive';
+  document.getElementById('char-right').className = 'character-slot active';
+
+  document.getElementById('svg-left').innerHTML = getAvatarSVG('#e6b88a', '#1e293b', '#0284c7', sc.leftMood, 'short', true);
+  var rc = sc.rightChar;
+  document.getElementById('svg-right').innerHTML = getAvatarSVG(rc.skin, rc.hair, rc.shirt, rc.mood, rc.hairStyle, rc.glasses);
+
+  typeText(document.getElementById('dialogue-text'), sc.dialogue);
+
+  document.getElementById('next-btn').classList.add('hidden');
+  var cardsEl = document.getElementById('action-cards');
+  cardsEl.classList.remove('hidden');
+  cardsEl.innerHTML = '';
+
+  for (var i = 0; i < sc.actions.length; i++) {
+    (function(act) {
+      var btn = document.createElement('button');
+      btn.className = 'action-card';
+      btn.innerHTML =
+        '<span class="action-icon">' + act.icon + '</span>' +
+        '<span class="action-title">' + act.title + '</span>' +
+        '<span class="action-desc">' + act.desc + '</span>';
+      btn.onclick = function() { chooseAction(act); };
+      cardsEl.appendChild(btn);
+    })(sc.actions[i]);
+  }
+}
+
+function chooseAction(act) {
+  var sc = scenes[step];
+  stats.vinculo += act.fx.vinculo;
+  stats.equipe += act.fx.equipe;
+  stats.rede += act.fx.rede;
+  stats.recursos += act.fx.recursos;
+  updateHUD();
+  showFloatingFX(act.fx);
+
+  document.getElementById('char-left').className = 'character-slot active';
+  document.getElementById('char-right').className = 'character-slot active';
+
+  document.getElementById('svg-left').innerHTML = getAvatarSVG('#e6b88a', '#1e293b', '#0284c7', act.leftMoodAfter, 'short', true);
+  var rc = sc.rightChar;
+  document.getElementById('svg-right').innerHTML = getAvatarSVG(rc.skin, rc.hair, rc.shirt, act.rightMoodAfter, rc.hairStyle, rc.glasses);
+
+  document.getElementById('speaker-name').textContent = "Consequência na Trajetória";
+  typeText(document.getElementById('dialogue-text'), act.reply);
+
+  document.getElementById('action-cards').classList.add('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function renderEnding() {
+  document.getElementById('stage').className = 'stage bg-patio';
+  document.getElementById('hud-location').textContent = "📍 Encerramento do Ano • Dezembro";
+  document.getElementById('board-top').textContent = "Balanço Final • E.E. Paulo Freire";
+  document.getElementById('board-main').textContent = "Vínculo: " + stats.vinculo + "% | Rede: " + stats.rede + "%";
+
+  var verdict = "";
+  var mood = "happy";
+  if (stats.vinculo >= 75 && stats.rede >= 70) {
+    verdict = "PARABÉNS! A escola tornou-se um território de proteção e pertencimento (" + stats.vinculo + "% de vínculo). Ao articular a rede (CRAS, Saúde, Conselho Tutelar) e acolher os estudantes, vocês evitaram a evasão sem sobrecarregar sozinhos os professores.";
+  } else if (stats.vinculo <= 40) {
+    verdict = "ALERTA DE EXCLUSÃO: Respostas punitivas e burocráticas enfraqueceram o vínculo escolar (" + stats.vinculo + "%). Quando a escola ignora a pobreza e as violências, ela acaba empurrando os alunos mais vulneráveis para a evasão.";
+    mood = "sad";
+  } else {
+    verdict = "GESTÃO EM TENSÃO: Vocês enfrentaram dilemas reais da escola pública (" + stats.vinculo + "% de vínculo)! O desafio agora é equilibrar o acolhimento aos alunos com o cuidado à saúde da equipe docente e o acionamento da rede externa.";
+    mood = "neutral";
+  }
+
+  document.getElementById('svg-left').innerHTML = getAvatarSVG('#e6b88a', '#1e293b', '#0284c7', mood, 'short', true);
+  document.getElementById('svg-right').innerHTML = getAvatarSVG('#734829', '#1e293b', '#fbbf24', mood, 'curly', false);
+  document.getElementById('right-name').textContent = "Comunidade Escolar";
+  document.getElementById('speaker-name').textContent = "Debate Final com a Turma";
+  document.getElementById('context-badge').textContent = "Reflexão Coletiva";
+
+  typeText(document.getElementById('dialogue-text'), verdict);
+
+  document.getElementById('next-btn').classList.add('hidden');
+  var cardsEl = document.getElementById('action-cards');
+  cardsEl.classList.remove('hidden');
+  cardsEl.innerHTML =
+    '<button class="action-card full-span" style="grid-column: span 3; text-align:center; align-items:center;" onclick="location.reload()">' +
+      '<span class="action-icon">🔄</span>' +
+      '<span class="action-title">Jogar Novamente e Testar Outros Caminhos</span>' +
+      '<span class="action-desc">Compare os resultados com os outros grupos da sala</span>' +
+    '</button>';
+}
+
+initIntro();
+</script>
+</body>
+</html>
